@@ -1,0 +1,10 @@
+# One repo, many languages. Each service runs `buf generate` with the plugins for its own language.
+# Example for a Go service; swap the plugins for Python, TypeScript, Java, Rust, etc.
+version: v2
+plugins:
+  - remote: buf.build/protocolbuffers/go
+    out: gen/go
+    opt: paths=source_relative
+  - remote: buf.build/grpc/go
+    out: gen/go
+    opt: paths=source_relative

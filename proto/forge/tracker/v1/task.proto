@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package forge.tracker.v1;
+
+import "google/protobuf/timestamp.proto";
+import "forge/identity/v1/member.proto";
+
+enum TaskState {
+  TASK_STATE_UNSPECIFIED = 0;
+  TASK_STATE_BACKLOG = 1;
+  TASK_STATE_TODO = 2;
+  TASK_STATE_IN_PROGRESS = 3;
+  TASK_STATE_IN_REVIEW = 4;
+  TASK_STATE_BLOCKED = 5;
+  TASK_STATE_DONE = 6;
+  TASK_STATE_CANCELLED = 7;
+}
+
+enum Priority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_URGENT = 1;
+  PRIORITY_HIGH = 2;
+  PRIORITY_MEDIUM = 3;
+  PRIORITY_LOW = 4;
+}
+
+enum TaskType {
+  TASK_TYPE_UNSPECIFIED = 0;
+  TASK_TYPE_FEATURE = 1;
+  TASK_TYPE_BUG = 2;
+  TASK_TYPE_CHORE = 3;
+  TASK_TYPE_DOCS = 4;
+}
+
+enum Visibility {
+  VISIBILITY_UNSPECIFIED = 0;
+  VISIBILITY_PUBLIC = 1;
+  VISIBILITY_INTERNAL = 2;
+}
+
+enum ProjectRole {
+  PROJECT_ROLE_UNSPECIFIED = 0;
+  PROJECT_ROLE_MENTOR = 1;
+  PROJECT_ROLE_DEVELOPER = 2;
+}
+
+message ProjectMember {
+  string project_id = 1;
+  string member_id = 2;
+  forge.identity.v1.MemberSummary member = 3;   // from Tracker's local cache
+  ProjectRole role = 4;
+}
+
+message Project {
+  string id = 1;
+  string key = 2;                      // CHK, NB
+  string name = 3;
+  string description = 4;
+  string github_repo = 5;
+  string lead_member_id = 6;
+  forge.identity.v1.MemberSummary lead = 7;   // from Tracker's local cache
+  string status = 8;                   // "active" or "archived"
+}
+
+message Task {
+  string id = 1;
+  string project_id = 2;
+  string task_key = 3;                 // CHK-142
+  string title = 4;
+  string description = 5;
+  string acceptance_criteria = 6;
+  TaskState state = 7;
+  Priority priority = 8;
+  TaskType type = 9;
+  string assignee_id = 10;             // reference
+  forge.identity.v1.MemberSummary assignee = 11;   // cached copy, no Identity call needed
+  string reviewer_id = 12;
+  forge.identity.v1.MemberSummary reviewer = 13;
+  google.protobuf.Timestamp due_date = 14;
+  int32 estimate = 15;
+  repeated string labels = 16;
+  string milestone_id = 17;
+  google.protobuf.Timestamp created_at = 18;
+  google.protobuf.Timestamp updated_at = 19;
+}
+
+message Comment {
+  string id = 1;
+  string task_key = 2;
+  string author_id = 3;
+  forge.identity.v1.MemberSummary author = 4;
+  string body_md = 5;
+  Visibility visibility = 6;
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message TimelineEvent {
+  string id = 1;
+  string task_key = 2;
+  string actor_id = 3;
+  string kind = 4;                     // handoff, state_changed, pr_linked, ci_result, agent_review
+  string payload_json = 5;
+  string link_url = 6;
+  google.protobuf.Timestamp created_at = 7;
+}

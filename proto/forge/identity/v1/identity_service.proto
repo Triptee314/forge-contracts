@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package forge.identity.v1;
+
+import "google/protobuf/timestamp.proto";
+import "forge/identity/v1/member.proto";
+
+service IdentityService {
+  // --- Used by other services (sync, needed right now) ---
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc GetMember(GetMemberRequest) returns (Member);
+  rpc BatchGetMembers(BatchGetMembersRequest) returns (BatchGetMembersResponse);
+  rpc MemberExists(MemberExistsRequest) returns (MemberExistsResponse);
+  rpc GetSigningKeys(GetSigningKeysRequest) returns (GetSigningKeysResponse);
+  // Used to fill or rebuild a cache (first start, or catching up after downtime).
+  rpc ListMemberSummaries(ListMemberSummariesRequest) returns (ListMemberSummariesResponse);
+
+  // --- Used by the gateway for login ---
+  rpc LoginWithChanneli(LoginWithChanneliRequest) returns (TokenPair);
+  rpc RegisterWithEmail(RegisterWithEmailRequest) returns (RegisterWithEmailResponse);
+  rpc VerifyOtp(VerifyOtpRequest) returns (TokenPair);
+  rpc LoginWithPassword(LoginWithPasswordRequest) returns (TokenPair);
+  rpc RefreshToken(RefreshTokenRequest) returns (TokenPair);
+  rpc Logout(LogoutRequest) returns (LogoutResponse);
+
+  // --- Admin only ---
+  rpc UpdateMember(UpdateMemberRequest) returns (Member);
+  rpc SetMemberRoles(SetMemberRolesRequest) returns (Member);
+  rpc DeactivateMember(DeactivateMemberRequest) returns (Member);
+  rpc CreateBotMember(CreateBotMemberRequest) returns (CreateBotMemberResponse);
+
+  // --- Used by the AI / MCP service only (shared service secret in metadata) ---
+  // Turns a validated Personal Access Token into a short-lived internal token for that mentor.
+  rpc IssueTokenForMember(IssueTokenForMemberRequest) returns (IssueTokenForMemberResponse);
+}
+
+message ValidateTokenRequest { string token = 1; }
+message ValidateTokenResponse {
+  bool valid = 1;
+  TokenClaims claims = 2;
+  string reason = 3;                   // set when valid = false: expired, revoked, bad_signature
+}
+
+message GetMemberRequest { string member_id = 1; }
+message BatchGetMembersRequest { repeated string member_ids = 1; }
+message BatchGetMembersResponse { repeated Member members = 1; }
+
+message MemberExistsRequest { string member_id = 1; }
+message MemberExistsResponse {
+  bool exists = 1;
+  bool is_active = 2;
+}
+
+message GetSigningKeysRequest {}
+message SigningKey {
+  string kid = 1;
+  string algorithm = 2;                // e.g. "RS256" or "EdDSA"
+  string public_key_pem = 3;
+  google.protobuf.Timestamp retired_at = 4;
+}
+message GetSigningKeysResponse { repeated SigningKey keys = 1; }
+
+message ListMemberSummariesRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  int64 updated_since_version = 3;     // 0 = everything
+}
+message ListMemberSummariesResponse {
+  repeated MemberSummary members = 1;
+  string next_page_token = 2;
+}
+
+message TokenPair {
+  string access_token = 1;             // short-lived internal token
+  string refresh_token = 2;
+  google.protobuf.Timestamp access_expires_at = 3;
+  Member member = 4;
+}
+
+message LoginWithChanneliRequest {
+  string authorization_code = 1;
+  string redirect_uri = 2;
+}
+message RegisterWithEmailRequest {
+  string email = 1;
+  string password = 2;
+  string full_name = 3;
+}
+message RegisterWithEmailResponse { bool otp_sent = 1; }
+message VerifyOtpRequest {
+  string email = 1;
+  string otp = 2;
+}
+message LoginWithPasswordRequest {
+  string email = 1;
+  string password = 2;
+}
+message RefreshTokenRequest { string refresh_token = 1; }
+message LogoutRequest { string refresh_token = 1; }
+message LogoutResponse {}
+
+message UpdateMemberRequest {
+  string member_id = 1;
+  string full_name = 2;
+  string avatar_url = 3;
+}
+message SetMemberRolesRequest {
+  string member_id = 1;
+  repeated Role roles = 2;
+}
+message DeactivateMemberRequest {
+  string member_id = 1;
+  string reason = 2;                   // e.g. "graduated"
+}
+message CreateBotMemberRequest {
+  string name = 1;                     // e.g. "triage-agent"
+  repeated string scopes = 2;
+}
+message CreateBotMemberResponse {
+  Member member = 1;
+  string access_token = 2;
+}
+
+message IssueTokenForMemberRequest {
+  string member_id = 1;
+  repeated string scopes = 2;          // never more than the PAT's scopes
+}
+message IssueTokenForMemberResponse {
+  string access_token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+}

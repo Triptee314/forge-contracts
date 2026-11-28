@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package forge.tracker.v1;
+
+import "forge/common/v1/common.proto";
+import "forge/tracker/v1/task.proto";
+
+// Published by Tracker ONLY.
+
+// routing key: task.created        (Triage agent listens)
+message TaskCreated {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string title = 3;
+  TaskType type = 4;
+  Priority priority = 5;
+  string created_by = 6;
+}
+
+// routing key: task.state_changed  (Analytics' main input)
+message TaskStateChanged {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  TaskState from_state = 3;
+  TaskState to_state = 4;
+}
+
+// routing key: task.assignee_changed
+message TaskAssigneeChanged {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string from_member_id = 3;
+  string to_member_id = 4;
+}
+
+// routing key: task.handed_off     (Chat and notifications listen)
+message TaskHandedOff {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string from_member_id = 3;
+  string to_member_id = 4;
+  string note = 5;
+}
+
+// routing key: task.submitted_for_review
+message TaskSubmittedForReview {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string repo = 3;
+  int32 pr_number = 4;
+}
+
+// routing key: task.approved
+message TaskApproved {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string approved_by = 3;
+}
+
+// routing key: comment.added       (mentions drive notifications)
+message CommentAdded {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  string comment_id = 3;
+  Visibility visibility = 4;
+  repeated string mentioned_member_ids = 5;
+}
+
+// routing key: project.member_added     (Chat listens, to decide who can join the project room)
+message ProjectMemberAdded {
+  forge.common.v1.EventMeta meta = 1;
+  string project_key = 2;
+  string member_id = 3;
+  ProjectRole role = 4;
+}
+
+// routing key: project.member_removed
+message ProjectMemberRemoved {
+  forge.common.v1.EventMeta meta = 1;
+  string project_key = 2;
+  string member_id = 3;
+  ProjectRole role = 4;
+}

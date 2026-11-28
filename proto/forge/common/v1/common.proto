@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package forge.common.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Metadata carried by EVERY event on the broker.
+// This one decision makes tracing, idempotency and Analytics cheap later.
+message EventMeta {
+  string event_id = 1;                       // uuid, unique per event; consumers dedupe on it
+  string event_type = 2;                     // routing key, e.g. "member.updated"
+  google.protobuf.Timestamp occurred_at = 3;
+  string correlation_id = 4;                 // same id as the originating request
+  string actor_member_id = 5;                // who caused it (a human or a bot member)
+  string project_id = 6;                     // empty for events that are not project-scoped
+  string task_id = 7;                        // empty for events that are not task-scoped
+  int32 schema_version = 8;                  // bump only on breaking payload changes
+}
+
+// Standard gRPC metadata keys (sent as headers, not message fields):
+//   authorization:    "Bearer <internal token>"
+//   x-correlation-id: "<uuid>"

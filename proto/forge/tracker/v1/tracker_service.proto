@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package forge.tracker.v1;
+
+import "forge/tracker/v1/task.proto";
+import "forge/review/v1/events.proto";
+
+// The acting member comes from the token in gRPC metadata, never from a request field.
+// Tracker does the object-level permission checks (is this person a mentor on this project?).
+service TrackerService {
+  // Needs an admin, or a mentor of that project.
+  rpc AddProjectMember(ProjectMemberRequest) returns (ProjectMember);
+  rpc RemoveProjectMember(ProjectMemberRequest) returns (RecordResponse);
+  rpc ListProjectMembers(ListProjectMembersRequest) returns (ListProjectMembersResponse);
+
+  rpc ListProjects(ListProjectsRequest) returns (ListProjectsResponse);
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+  rpc SearchTasks(SearchTasksRequest) returns (ListTasksResponse);
+  rpc CreateTask(CreateTaskRequest) returns (Task);
+  rpc UpdateTask(UpdateTaskRequest) returns (Task);
+  rpc AddComment(AddCommentRequest) returns (Comment);
+  rpc Handoff(HandoffRequest) returns (Task);
+  rpc SubmitForReview(SubmitForReviewRequest) returns (Task);
+  rpc ApproveTask(ApproveTaskRequest) returns (Task);
+
+  // Called by the gateway when GitHub webhooks arrive.
+  rpc RecordPullRequest(RecordPullRequestRequest) returns (RecordResponse);
+  rpc RecordCiResult(forge.review.v1.CiResult) returns (RecordResponse);
+  rpc RecordAgentReview(forge.review.v1.AgentReview) returns (RecordResponse);
+  // Called by the GitHub Actions review job.
+  rpc GetAcceptanceCriteria(GetAcceptanceCriteriaRequest) returns (GetAcceptanceCriteriaResponse);
+}
+
+message ListProjectsRequest {}
+message ListProjectsResponse { repeated Project projects = 1; }
+
+message ListTasksRequest {
+  string project_key = 1;
+  TaskState state = 2;
+  string assignee_id = 3;
+  string label = 4;
+  bool mine_only = 5;                  // "My Tasks"
+  int32 page_size = 6;
+  string page_token = 7;
+}
+message ListTasksResponse {
+  repeated Task tasks = 1;
+  string next_page_token = 2;
+}
+
+message GetTaskRequest { string task_key = 1; }
+message GetTaskResponse {
+  Task task = 1;
+  repeated Comment comments = 2;
+  repeated TimelineEvent timeline = 3;
+  string pull_request_url = 4;
+}
+
+message SearchTasksRequest {
+  string query = 1;
+  string project_key = 2;
+}
+
+message CreateTaskRequest {
+  string project_key = 1;
+  string title = 2;
+  string description = 3;
+  string acceptance_criteria = 4;
+  TaskType type = 5;
+  Priority priority = 6;
+  repeated string labels = 7;
+}
+
+message UpdateTaskRequest {
+  string task_key = 1;
+  // Only fields listed in update_mask are applied (e.g. "state", "priority", "labels").
+  repeated string update_mask = 2;
+  Task task = 3;
+}
+
+message AddCommentRequest {
+  string task_key = 1;
+  string body_md = 2;
+  Visibility visibility = 3;
+}
+
+message HandoffRequest {
+  string task_key = 1;
+  string to_member_id = 2;             // chosen by a person, never by an AI
+  string note = 3;
+}
+
+message SubmitForReviewRequest { string task_key = 1; }
+message ApproveTaskRequest { string task_key = 1; }
+
+message RecordPullRequestRequest {
+  string repo = 1;
+  int32 pr_number = 2;
+  string url = 3;
+  string title = 4;
+  string branch = 5;                   // the task key is parsed from title or branch
+}
+message RecordResponse { bool recorded = 1; }
+
+message GetAcceptanceCriteriaRequest { string task_key = 1; }
+message GetAcceptanceCriteriaResponse {
+  string task_key = 1;
+  string title = 2;
+  string acceptance_criteria = 3;
+}
+
+message ProjectMemberRequest {
+  string project_key = 1;
+  string member_id = 2;
+  ProjectRole role = 3;
+}
+message ListProjectMembersRequest { string project_key = 1; }
+message ListProjectMembersResponse { repeated ProjectMember members = 1; }

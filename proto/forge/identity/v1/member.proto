@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package forge.identity.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// THE KERNEL CONTRACT. Owned by the Identity service only.
+// Other services never store a Member. They store member_id plus a MemberSummary cache.
+
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  ROLE_ADMIN = 1;      // the only platform-wide role.
+  // MENTOR and DEVELOPER are per project and live in Tracker's project_members.
+}
+
+// The full record. Returned by Identity's own RPCs only.
+message Member {
+  string id = 1;                       // uuid, the only identifier other services keep
+  string email = 2;
+  string full_name = 3;
+  string avatar_url = 4;
+  repeated Role roles = 5;
+  bool is_bot = 6;                     // agents are members with is_bot = true
+  bool is_active = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  int64 version = 10;                  // increments on every change
+}
+
+// The small shape other services cache. No email, no roles.
+message MemberSummary {
+  string id = 1;
+  string full_name = 2;
+  string avatar_url = 3;
+  bool is_active = 4;
+  bool is_bot = 5;
+  int64 version = 6;                   // cache rule: apply an update only if version is higher
+}
+
+// Claims inside the signed internal token (a JWT, documented here for every language).
+message TokenClaims {
+  string sub = 1;                      // member id
+  bool is_admin = 2;
+  bool is_bot = 3;
+  repeated string scopes = 4;          // e.g. "tasks:read" for personal access tokens
+  int64 iat = 5;
+  int64 exp = 6;
+  string kid = 7;                      // which signing key; verify with GetSigningKeys
+}

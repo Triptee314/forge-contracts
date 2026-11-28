@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package forge.identity.v1;
+
+import "forge/common/v1/common.proto";
+import "forge/identity/v1/member.proto";
+
+// Published by Identity ONLY. The routing key is in the comment above each message.
+// Every consumer cache applies an event only if member.version is higher than what it holds.
+
+// routing key: member.created
+message MemberCreated {
+  forge.common.v1.EventMeta meta = 1;
+  MemberSummary member = 2;
+}
+
+// routing key: member.updated   (name or avatar changed)
+message MemberUpdated {
+  forge.common.v1.EventMeta meta = 1;
+  MemberSummary member = 2;
+}
+
+// routing key: member.deactivated
+// Tracker reacts by reassigning or flagging the member's open tasks.
+message MemberDeactivated {
+  forge.common.v1.EventMeta meta = 1;
+  string member_id = 2;
+  string reason = 3;
+  int64 version = 4;
+}

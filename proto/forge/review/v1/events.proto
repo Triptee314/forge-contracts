@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package forge.review.v1;
+
+import "forge/common/v1/common.proto";
+
+// Review results come from GitHub (webhooks) and are recorded by Tracker, which then publishes the events.
+
+enum CiConclusion {
+  CI_CONCLUSION_UNSPECIFIED = 0;
+  CI_CONCLUSION_PASSED = 1;
+  CI_CONCLUSION_FAILED = 2;
+  CI_CONCLUSION_CANCELLED = 3;
+}
+
+// Input to Tracker.RecordCiResult
+message CiResult {
+  string task_key = 1;
+  string repo = 2;
+  int32 pr_number = 3;
+  CiConclusion conclusion = 4;
+  string run_url = 5;
+  string summary = 6;                  // e.g. "tests passed, lint passed, build passed"
+}
+
+// Input to Tracker.RecordAgentReview
+message AgentReview {
+  string task_key = 1;
+  string repo = 2;
+  int32 pr_number = 3;
+  string summary = 4;
+  int32 notes_count = 5;
+  string review_url = 6;               // link to the review on GitHub
+}
+
+// routing key: review.ci_completed
+message CiCompleted {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  CiConclusion conclusion = 3;
+  string run_url = 4;
+}
+
+// routing key: review.agent_completed
+message AgentReviewCompleted {
+  forge.common.v1.EventMeta meta = 1;
+  string task_key = 2;
+  int32 notes_count = 3;
+  string review_url = 4;
+}
