@@ -9,6 +9,8 @@ import "forge/review/v1/events.proto";
 // Tracker does the object-level permission checks (is this person a mentor on this project?).
 service TrackerService {
   // Needs an admin, or a mentor of that project.
+    // Admin only.
+  rpc CreateProject(CreateProjectRequest) returns (Project);
   rpc AddProjectMember(ProjectMemberRequest) returns (ProjectMember);
   rpc RemoveProjectMember(ProjectMemberRequest) returns (RecordResponse);
   rpc ListProjectMembers(ListProjectMembersRequest) returns (ListProjectMembersResponse);
@@ -117,3 +119,10 @@ message ProjectMemberRequest {
 }
 message ListProjectMembersRequest { string project_key = 1; }
 message ListProjectMembersResponse { repeated ProjectMember members = 1; }
+message CreateProjectRequest {
+  string key = 1;               // CHK, NB: 2 to 10 capital letters
+  string name = 2;
+  string description = 3;
+  string github_repo = 4;
+  string lead_member_id = 5;    // becomes a mentor of the project automatically
+}
