@@ -32,6 +32,8 @@ service IdentityService {
   // --- Used by the AI / MCP service only (shared service secret in metadata) ---
   // Turns a validated Personal Access Token into a short-lived internal token for that mentor.
   rpc IssueTokenForMember(IssueTokenForMemberRequest) returns (IssueTokenForMemberResponse);
+    // Used by the gateway only. Issues a pipeline:write token for the github-bot member, and nothing else.
+  rpc IssuePipelineToken(IssuePipelineTokenRequest) returns (IssueTokenForMemberResponse);
 }
 
 message ValidateTokenRequest { string token = 1; }
@@ -129,3 +131,4 @@ message IssueTokenForMemberResponse {
   string access_token = 1;
   google.protobuf.Timestamp expires_at = 2;
 }
+message IssuePipelineTokenRequest {}
